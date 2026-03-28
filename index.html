@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ <title>Cricket Predictions</title>
+ <style>
+   * { box-sizing: border-box; margin: 0; padding: 0; }
+
+
+   body {
+     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+     background: #0a1628;
+     color: #e0e0e0;
+     min-height: 100vh;
+   }
+
+
+   .header {
+     background: linear-gradient(135deg, #1a472a, #2d6a4f);
+     padding: 20px;
+     text-align: center;
+     border-bottom: 3px solid #52b788;
+   }
+
+
+   .header h1 { font-size: 1.8rem; color: #fff; }
+   .header p { color: #b7e4c7; margin-top: 4px; font-size: 0.9rem; }
+
+
+   .tabs {
+     display: flex;
+     background: #111d33;
+     border-bottom: 1px solid #1e3a5f;
+   }
+
+
+   .tab {
+     flex: 1;
+     padding: 14px;
+     text-align: center;
+     cursor: pointer;
+     font-weight: 600;
+     color: #6b7280;
+     transition: all 0.2s;
+     border-bottom: 3px solid transparent;
+   }
+
+
+   .tab.active { color: #52b788; border-bottom-color: #52b788; }
+   .tab:hover { color: #95d5b2; }
+
+
+   .content { max-width: 600px; margin: 0 auto; padding: 16px; }
+   .section { display: none; }
+   .section.active { display: block; }
+
+
+   .card {
+     background: #111d33;
+     border: 1px solid #1e3a5f;
+     border-radius: 12px;
+     padding: 16px;
+     margin-bottom: 12px;
+   }
+
+
+   .match-header {
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     margin-bottom: 12px;
+   }
+
+
+   .match-date { font-size: 0.8rem; color: #6b7280; }
+   .match-badge {
+     font-size: 0.7rem;
+     padding: 2px 8px;
+     border-radius: 12px;
+     font-weight: 600;
+   }
+   .badge-open { background: #064e3b; color: #34d399; }
+   .badge-closed { background: #3b0764; color: #c084fc; }
+   .badge-predicted { background: #1e3a5f; color: #60a5fa; }
+
+
+   .match-teams {
+     display: flex;
+     gap: 12px;
+     align-items: center;
+     justify-content: center;
+   }
+
+
+   .team-btn {
+     flex: 1;
+     padding: 14px;
+     border: 2px solid #1e3a5f;
+     border-radius: 10px;
+     background: transparent;
+     color: #e0e0e0;
+     font-size: 1rem;
+     font-weight: 600;
+     cursor: pointer;
+     transition: all 0.2s;
+     text-align: center;
+   }
+
+
+   .team-btn:hover { border-color: #52b788; color: #52b788; }
+   .team-btn.selected { border-color: #52b788; background: #064e3b; color: #34d399; }
+   .team-btn.winner { border-color: #fbbf24; background: #78350f; color: #fbbf24; }
+   .team-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
+   .vs { color: #6b7280; font-weight: 700; font-size: 0.9rem; }
+
+
+   /* Leaderboard */
+   .lb-row {
+     display: flex;
+     align-items: center;
+     padding: 12px 16px;
+     border-bottom: 1px solid #1e3a5f;
+   }
+
+
+   .lb-row:last-child { border-bottom: none; }
+   .lb-rank {
+     width: 32px;
+     height: 32px;
+     border-radius: 50%;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     font-weight: 700;
+     font-size: 0.9rem;
+     margin-right: 12px;
+   }
+
+
+   .rank-1 { background: #fbbf24; color: #000; }
+   .rank-2 { background: #9ca3af; color: #000; }
+   .rank-3 { background: #b45309; color: #fff; }
+   .rank-other { background: #1e3a5f; color: #e0e0e0; }
+
+
+   .lb-name { flex: 1; font-weight: 600; }
+   .lb-score { font-weight: 700; color: #52b788; font-size: 1.1rem; }
+   .lb-total { color: #6b7280; font-size: 0.85rem; margin-left: 4px; }
+
+
+   /* Name selector */
+   .name-bar {
+     background: #111d33;
+     padding: 12px 16px;
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     border-bottom: 1px solid #1e3a5f;
+   }
+
+
+   .name-bar label { color: #6b7280; font-size: 0.85rem; }
+   .name-bar select, .name-bar input {
+     background: #0a1628;
+     border: 1px solid #1e3a5f;
+     color: #e0e0e0;
+     padding: 8px 12px;
+     border-radius: 8px;
+     font-size: 0.9rem;
+     flex: 1;
+   }
+
+
+   /* Admin */
+   .admin-form { display: flex; flex-direction: column; gap: 10px; }
+   .admin-form input, .admin-form select {
+     background: #0a1628;
+     border: 1px solid #1e3a5f;
+     color: #e0e0e0;
+     padding: 10px 12px;
+     border-radius: 8px;
+     font-size: 0.9rem;
+   }
+
+
+   .btn {
+     background: #2d6a4f;
+     color: #fff;
+     border: none;
+     padding: 12px;
+     border-radius: 8px;
+     font-weight: 600;
+     cursor: pointer;
+     font-size: 0.95rem;
+     transition: background 0.2s;
+   }
+
+
+   .btn:hover { background: #40916c; }
+   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
+   .bet-input {
+     width: 100%;
+     margin-top: 10px;
+     display: flex;
+     align-items: center;
+     gap: 8px;
+     justify-content: center;
+   }
+
+
+   .bet-input label { color: #6b7280; font-size: 0.85rem; }
+   .bet-input input {
+     background: #0a1628;
+     border: 1px solid #1e3a5f;
+     color: #e0e0e0;
+     padding: 8px 12px;
+     border-radius: 8px;
+     font-size: 0.9rem;
+     width: 100px;
+     text-align: center;
+   }
+
+
+   .lb-net { font-weight: 700; font-size: 1.1rem; }
+   .lb-net.positive { color: #34d399; }
+   .lb-net.negative { color: #f87171; }
+   .lb-net.zero { color: #6b7280; }
+   .lb-detail { color: #6b7280; font-size: 0.75rem; margin-left: 6px; }
+
+
+   .toast {
+     position: fixed;
+     bottom: 20px;
+     left: 50%;
+     transform: translateX(-50%);
+     background: #064e3b;
+     color: #34d399;
+     padding: 12px 24px;
+     border-radius: 10px;
+     font-weight: 600;
+     display: none;
+     z-index: 100;
+     border: 1px solid #34d399;
+   }
+
+
+   .toast.error { background: #7f1d1d; color: #fca5a5; border-color: #fca5a5; }
+
+
+   .loading {
+     text-align: center;
+     padding: 40px;
+     color: #6b7280;
+   }
+
+
+   .empty-state {
+     text-align: center;
+     padding: 40px;
+     color: #6b7280;
+   }
+ </style>
+</head>
+<body>
+
+
+<!-- ⚠️  PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE  ⚠️ -->
+<script>
+ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyc_Ob56WI_v1xfGp6bOAUOyjxz70Unubg-jfscASUerY4FOPjLbwU5zxOqEjsR2oo8/exec";
+</script>
+
+
+<div class="header">
+ <h1>Cricket Predictions</h1>
+ <p>Pick the winner. Bragging rights on the line.</p>
+</div>
+
+
+<div class="name-bar">
+ <label>You are:</label>
+ <select id="playerName" onchange="savePlayer()">
+   <option value="">Select your name</option>
+ </select>
+</div>
+
+
+<div class="tabs">
+ <div class="tab active" onclick="switchTab('matches')">Matches</div>
+ <div class="tab" onclick="switchTab('leaderboard')">Leaderboard</div>
+ <div class="tab" onclick="switchTab('admin')">Admin</div>
+</div>
+
+
+<div class="content">
+ <!-- Matches -->
+ <div id="matches" class="section active">
+   <div class="loading" id="matchesLoading">Loading matches...</div>
+   <div id="matchesList"></div>
+ </div>
+
+
+ <!-- Leaderboard -->
+ <div id="leaderboard" class="section">
+   <div class="loading" id="lbLoading">Loading leaderboard...</div>
+   <div id="lbContent"></div>
+ </div>
+
+
+ <!-- Admin -->
+ <div id="admin" class="section">
+   <div class="card">
+     <h3 style="margin-bottom: 12px; color: #52b788;">Add Match</h3>
+     <div class="admin-form">
+       <input id="teamA" placeholder="Team A (e.g. India)" />
+       <input id="teamB" placeholder="Team B (e.g. Australia)" />
+       <input id="matchDate" type="date" />
+       <button class="btn" onclick="addMatch()">Add Match</button>
+     </div>
+   </div>
+
+
+   <div class="card">
+     <h3 style="margin-bottom: 12px; color: #52b788;">Set Winner</h3>
+     <div class="admin-form">
+       <select id="winnerMatch"><option value="">Select match</option></select>
+       <select id="winnerTeam"><option value="">Select winner</option></select>
+       <button class="btn" onclick="setWinner()">Set Winner</button>
+     </div>
+   </div>
+
+
+   <div class="card">
+     <h3 style="margin-bottom: 12px; color: #52b788;">Manage Players</h3>
+     <div class="admin-form">
+       <input id="newPlayer" placeholder="Player name" />
+       <button class="btn" onclick="addPlayer()">Add Player</button>
+     </div>
+     <div id="playerList" style="margin-top: 10px; color: #6b7280; font-size: 0.85rem;"></div>
+   </div>
+ </div>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+
+<script>
+ // --- State ---
+ let matches = [];
+ let predictions = [];
+ let players = JSON.parse(localStorage.getItem("players") || '["Player 1","Player 2","Player 3"]');
+
+
+ // --- Init ---
+ window.addEventListener("DOMContentLoaded", () => {
+   renderPlayers();
+   loadData();
+ });
+
+
+ // --- API ---
+ async function api(action, body = null) {
+   try {
+     if (body) {
+       const res = await fetch(SCRIPT_URL, {
+         method: "POST",
+         body: JSON.stringify({ action, ...body }),
+       });
+       return await res.json();
+     } else {
+       const res = await fetch(`${SCRIPT_URL}?action=${action}`);
+       return await res.json();
+     }
+   } catch (e) {
+     showToast("Network error. Check your connection.", true);
+     return { error: e.message };
+   }
+ }
+
+
+ async function loadData() {
+   const [matchRes, predRes] = await Promise.all([
+     api("getMatches"),
+     api("getPredictions"),
+   ]);
+
+
+   matches = matchRes.matches || [];
+   predictions = predRes.predictions || [];
+
+
+   document.getElementById("matchesLoading").style.display = "none";
+   renderMatches();
+   populateAdminDropdowns();
+ }
+
+
+ // --- Matches ---
+ function renderMatches() {
+   const container = document.getElementById("matchesList");
+   const player = document.getElementById("playerName").value;
+
+
+   if (matches.length === 0) {
+     container.innerHTML = '<div class="empty-state">No matches yet. Add one in the Admin tab.</div>';
+     return;
+   }
+
+
+   container.innerHTML = matches.map((m) => {
+     const myPick = predictions.find(
+       (p) => p.name === player && String(p.matchId) === String(m.matchId)
+     );
+     const isDone = !!m.winner;
+     const hasPicked = !!myPick;
+
+
+     let badge = "";
+     if (isDone) badge = '<span class="match-badge badge-closed">Decided</span>';
+     else if (hasPicked) badge = '<span class="match-badge badge-predicted">Predicted</span>';
+     else badge = '<span class="match-badge badge-open">Open</span>';
+
+
+     const btnClassA = getBtnClass(m, myPick, m.teamA);
+     const btnClassB = getBtnClass(m, myPick, m.teamB);
+     const disabled = !player || hasPicked || isDone ? "disabled" : "";
+
+
+     const betDisplay = hasPicked
+       ? `<div class="bet-input"><label>Bet: ${myPick.betAmount || 0}</label></div>`
+       : (isDone ? "" : `<div class="bet-input">
+           <label>Bet:</label>
+           <input type="number" id="bet-${m.matchId}" min="1" placeholder="Amount" />
+         </div>`);
+
+
+     return `
+       <div class="card">
+         <div class="match-header">
+           <span class="match-date">${m.date || "TBD"}</span>
+           ${badge}
+         </div>
+         <div class="match-teams">
+           <button class="team-btn ${btnClassA}" ${disabled}
+             onclick="predict('${m.matchId}', '${m.teamA}')">${m.teamA}</button>
+           <span class="vs">VS</span>
+           <button class="team-btn ${btnClassB}" ${disabled}
+             onclick="predict('${m.matchId}', '${m.teamB}')">${m.teamB}</button>
+         </div>
+         ${betDisplay}
+       </div>`;
+   }).join("");
+ }
+
+
+ function getBtnClass(match, myPick, team) {
+   if (match.winner === team) return "winner";
+   if (myPick && myPick.teamPicked === team) return "selected";
+   return "";
+ }
+
+
+ async function predict(matchId, team) {
+   const name = document.getElementById("playerName").value;
+   if (!name) { showToast("Select your name first!", true); return; }
+
+
+   const betInput = document.getElementById(`bet-${matchId}`);
+   const betAmount = betInput ? parseInt(betInput.value) || 0 : 0;
+   if (betAmount <= 0) { showToast("Enter a bet amount!", true); return; }
+
+
+   const res = await api("predict", { name, matchId, teamPicked: team, betAmount });
+   if (res.error) { showToast(res.error, true); return; }
+
+
+   showToast(`Locked in: ${team} (Bet: ${betAmount})`);
+   await loadData();
+ }
+
+
+ // --- Leaderboard ---
+ async function loadLeaderboard() {
+   document.getElementById("lbLoading").style.display = "block";
+   const res = await api("getLeaderboard");
+   document.getElementById("lbLoading").style.display = "none";
+
+
+   const lb = res.leaderboard || [];
+   if (lb.length === 0) {
+     document.getElementById("lbContent").innerHTML =
+       '<div class="empty-state">No results yet.</div>';
+     return;
+   }
+
+
+   document.getElementById("lbContent").innerHTML = `
+     <div class="card" style="padding: 0; overflow: hidden;">
+       ${lb.map((p, i) => {
+         const rankClass = i < 3 ? `rank-${i + 1}` : "rank-other";
+         const netClass = p.net > 0 ? "positive" : p.net < 0 ? "negative" : "zero";
+         const netSign = p.net > 0 ? "+" : "";
+         return `
+           <div class="lb-row">
+             <div class="lb-rank ${rankClass}">${i + 1}</div>
+             <div class="lb-name">
+               ${p.name}
+               <div style="font-size:0.75rem;color:#6b7280">${p.correct}/${p.total} correct</div>
+             </div>
+             <div>
+               <div class="lb-net ${netClass}">${netSign}${p.net}</div>
+               <div class="lb-detail">W:${p.won} L:${p.lost}</div>
+             </div>
+           </div>`;
+       }).join("")}
+     </div>`;
+ }
+
+
+ // --- Admin ---
+ async function addMatch() {
+   const teamA = document.getElementById("teamA").value.trim();
+   const teamB = document.getElementById("teamB").value.trim();
+   const date = document.getElementById("matchDate").value;
+
+
+   if (!teamA || !teamB) { showToast("Enter both teams!", true); return; }
+
+
+   const res = await api("addMatch", { teamA, teamB, date });
+   if (res.error) { showToast(res.error, true); return; }
+
+
+   showToast("Match added!");
+   document.getElementById("teamA").value = "";
+   document.getElementById("teamB").value = "";
+   document.getElementById("matchDate").value = "";
+   await loadData();
+ }
+
+
+ async function setWinner() {
+   const matchId = document.getElementById("winnerMatch").value;
+   const winner = document.getElementById("winnerTeam").value;
+
+
+   if (!matchId || !winner) { showToast("Select match and winner!", true); return; }
+
+
+   const res = await api("setWinner", { matchId, winner });
+   if (res.error) { showToast(res.error, true); return; }
+
+
+   showToast("Winner set!");
+   await loadData();
+ }
+
+
+ function populateAdminDropdowns() {
+   const sel = document.getElementById("winnerMatch");
+   sel.innerHTML = '<option value="">Select match</option>' +
+     matches.filter(m => !m.winner).map(m =>
+       `<option value="${m.matchId}">${m.teamA} vs ${m.teamB}</option>`
+     ).join("");
+
+
+   sel.onchange = () => {
+     const m = matches.find(x => String(x.matchId) === sel.value);
+     const ts = document.getElementById("winnerTeam");
+     ts.innerHTML = m
+       ? `<option value="">Select winner</option>
+          <option value="${m.teamA}">${m.teamA}</option>
+          <option value="${m.teamB}">${m.teamB}</option>`
+       : '<option value="">Select winner</option>';
+   };
+ }
+
+
+ // --- Players ---
+ function renderPlayers() {
+   const sel = document.getElementById("playerName");
+   const saved = localStorage.getItem("selectedPlayer") || "";
+   sel.innerHTML = '<option value="">Select your name</option>' +
+     players.map(p => `<option value="${p}" ${p === saved ? "selected" : ""}>${p}</option>`).join("");
+
+
+   document.getElementById("playerList").textContent = "Players: " + players.join(", ");
+ }
+
+
+ function addPlayer() {
+   const name = document.getElementById("newPlayer").value.trim();
+   if (!name) return;
+   if (players.includes(name)) { showToast("Already exists!", true); return; }
+
+
+   players.push(name);
+   localStorage.setItem("players", JSON.stringify(players));
+   document.getElementById("newPlayer").value = "";
+   renderPlayers();
+   showToast(`Added ${name}`);
+ }
+
+
+ function savePlayer() {
+   localStorage.setItem("selectedPlayer", document.getElementById("playerName").value);
+   renderMatches();
+ }
+
+
+ // --- Tabs ---
+ function switchTab(tab) {
+   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+   document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+   document.getElementById(tab).classList.add("active");
+   document.querySelectorAll(".tab")[["matches", "leaderboard", "admin"].indexOf(tab)].classList.add("active");
+
+
+   if (tab === "leaderboard") loadLeaderboard();
+ }
+
+
+ // --- Toast ---
+ function showToast(msg, isError = false) {
+   const t = document.getElementById("toast");
+   t.textContent = msg;
+   t.className = "toast" + (isError ? " error" : "");
+   t.style.display = "block";
+   setTimeout(() => t.style.display = "none", 2500);
+ }
+</script>
+
+
+</body>
+</html>
+
